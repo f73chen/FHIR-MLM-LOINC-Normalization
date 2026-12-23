@@ -24,11 +24,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "pipeline"))
 import unit_standardisation as us  # noqa: E402
 from input_preprocessing_utils import load_unit_alias_map  # noqa: E402
+from needs import needs, skip_without  # noqa: E402
 
+skip_without(locations.UPSTREAM / "unit_synonym_map.json")
 AMAP = load_unit_alias_map(str(locations.UPSTREAM / "unit_synonym_map.json"))
 
 
 # ----------------------- the frozen table vs the rule that made it -----------------------
+@needs(ROOT / "results" / "analysis" / "a19" / "a19_kinds.csv", locations.UPSTREAM / "lab2clean_parsed_units_df.rda")
 def test_frozen_table_matches_the_kind_rule():
     """Re-derive every entry from the kind rule and assert the shipped table agrees."""
     spec = importlib.util.spec_from_file_location(

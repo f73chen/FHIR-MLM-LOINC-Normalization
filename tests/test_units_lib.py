@@ -10,13 +10,16 @@ from pathlib import Path
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "analysis"))
+from lib import units  # noqa: E402
 from lib.units import UnitTable, _norm_key, load_blocked_code_pairs, load_blocked_code_unit  # noqa: E402
+from needs import needs, skip_without  # noqa: E402
 
 pytestmark = pytest.mark.slow  # loads a 1,540-row .rda and a 5,942-entry alias map
 
 
 @pytest.fixture(scope="module")
 def U():
+    skip_without(units.SYNONYM_MAP, units.LAB2CLEAN_RDA)
     return UnitTable()
 
 
@@ -104,12 +107,14 @@ def test_meq_and_mmol_are_numerically_identical(U):
 
 
 # -- blocklists --
+@needs(units.HAUSER)
 def test_hauser_blocklist_loads_and_contains_a_known_pair(U):
     b = load_blocked_code_pairs()
     assert len(b) >= 250, f"expected ~285 Hauser pairs, got {len(b)}"
     assert all(isinstance(x, frozenset) and len(x) == 2 for x in list(b)[:20])
 
 
+@needs(units.HARMONISATION)
 def test_harmonisation_blocklist_contains_the_glucose_case():
     b = load_blocked_code_unit()
     assert len(b) >= 700

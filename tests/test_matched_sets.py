@@ -14,6 +14,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "analysis"))
 from lib.dumps import (KEY, coverage, matched, assert_coverage_nested,  # noqa: E402
                        native_vs_matched)
+from needs import locations, needs  # noqa: E402
 
 
 def _frame(keys, correct):
@@ -80,6 +81,7 @@ def test_narrower_claim_keeps_more_data():
 
 
 @pytest.mark.slow
+@needs(locations.WORK / "eval")
 def test_real_dumps_are_nested_and_seed_invariant():
     """The empirical facts the matched-set rules rest on, checked on the real v3 dumps at the headline
     cell. In v3 only FHIR-MLM and TF-IDF have a NoDesc arm."""

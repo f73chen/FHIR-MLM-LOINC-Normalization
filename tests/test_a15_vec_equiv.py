@@ -13,6 +13,10 @@ for p in (str(locations.COMMON), str(locations.THIRD_PARTY), str(locations.TOKEN
 spec = importlib.util.spec_from_file_location("a15",str(locations.REPO / "analysis/a15_field_identifiability.py"))
 a15 = importlib.util.module_from_spec(spec); spec.loader.exec_module(a15)
 from fhir_data_utils import build_lab_code_mappings
+from needs import skip_without  # noqa: E402
+
+skip_without(a15.CODES_TO_TOKENS_PATH, a15.SEEN_CODES_PATH, a15.LABEVENT_BINS_PATH,
+             a15.CACHE_DIR / "train.parquet", a15.CACHE_DIR / "test.parquet")
 m2c, c2l = build_lab_code_mappings(a15.CODES_TO_TOKENS_PATH, a15.SEEN_CODES_PATH)
 arr = np.array([c2l.get(i, f"?{i}") for i in range(1623)], dtype=object)
 nb = a15.load_bins()

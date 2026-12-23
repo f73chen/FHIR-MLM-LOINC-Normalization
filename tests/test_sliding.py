@@ -18,6 +18,9 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 
 
+import locations  # noqa: E402
+from needs import needs  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 _S = importlib.util.spec_from_file_location("s23", ROOT / "pipeline" / "23_sliding_dataset.py")
 
@@ -98,6 +101,7 @@ def test_window_cap_is_above_the_observed_maximum():
 
 # -- split parsing (split files store 'uuid.ndjson') -------------------------
 
+@needs(ROOT / "data" / "splits" / "test_patients.txt")
 def test_test_uuids_strips_the_ndjson_suffix():
     m = _mod()
     ids = m.test_uuids(5)
@@ -105,6 +109,7 @@ def test_test_uuids_strips_the_ndjson_suffix():
     assert all("-" in i for i in ids)                       # looks like a uuid
 
 
+@needs(ROOT / "data" / "splits" / "test_patients.txt")
 def test_test_uuids_is_sorted_and_deterministic():
     """09_mlm_dataset sorts the split set, and the windowed build must use the same patient order."""
     m = _mod()
@@ -114,6 +119,7 @@ def test_test_uuids_is_sorted_and_deterministic():
 
 # -- mappable set (the tokens obs_offset counts) -----------------------------
 
+@needs(locations.TOKENIZER / "codes_to_tokens.pkl", locations.UPSTREAM / "seen_codes.csv")
 def test_mappable_set_matches_the_label_space_size():
     """There are 828 LOINC-mappable classes. If this count drifts, obs_offset numbers the observations
     wrongly."""

@@ -14,6 +14,7 @@ HERE = Path(__file__).resolve().parents[1] / "analysis"
 sys.path.insert(0, str(HERE))
 _S = importlib.util.spec_from_file_location("v3_calibration_f", HERE / "v3_calibration.py")
 K = importlib.util.module_from_spec(_S); _S.loader.exec_module(K)
+from needs import locations, needs  # noqa: E402
 
 
 def test_rows_per_group_with_their_own_gap():
@@ -36,6 +37,7 @@ def test_a_group_without_observations_is_left_out():
     assert [r["group"] for r in rows] == ["common"] and rows[0]["n"] == 2
 
 
+@needs(K.OBS.A1_OUT / "train_loinc_counts.tsv", locations.WORK / "eval")
 def test_the_groups_follow_the_training_counts():
     g = K.frequency_groups()
     assert len(g) == len(K.A.canonical_space()) and set(g) <= {"rare", "common", "frequent"}

@@ -33,8 +33,16 @@ _s.loader.exec_module(d9)
 
 from conditions import (MLM_CONDITIONS, has_description, includes_reference_range,  # noqa: E402
                         refrange_mode, representation)
+from needs import locations, needs, skip_without  # noqa: E402
 
 N_PATIENTS = 40
+#: what tokenising the test patients reads
+PATIENT_INPUTS = [locations.THIRD_PARTY / "fhir_tokenizer.py", d9.TOKENIZER_JSON, d9.CODES_TO_TOKENS_PATH,
+                  d9.LABEVENT_BINS_PATH, d9.MED_DOSE_BINS_PATH, d9.MED_DISP_BINS_PATH, d9.SEEN_CODES_PATH,
+                  d9.SPLITS_DIR / "test_patients.txt", d9.NDJSON_DIR]
+PATIENT_INPUTS += [d9.FHIR_CANONICAL_DIR / f"Mimic{n}.ndjson" for n in ("Medication", "MedicationMix", "Location")]
+VARIABILITY = d9.REPO / "data" / "variability"
+XSITE_INPUTS = [VARIABILITY / "perturbation_spec.csv", VARIABILITY / "unit_randomisation.csv"]
 pytestmark = pytest.mark.slow
 
 
@@ -49,6 +57,7 @@ def _is_subseq(small, big):
 
 @pytest.fixture(scope="module")
 def rows():
+    skip_without(*PATIENT_INPUTS)
     uuids = d9.read_uuid_list(d9.SPLITS_DIR / "test_patients.txt")[:N_PATIENTS]
     m2l = d9._load_seen_codes_mimic_to_loinc(d9.SEEN_CODES_PATH)
     out = {}
@@ -174,6 +183,7 @@ def xsite_rows():
     This is the only place where the v3 claim for the MLM can be checked. The perturbation acts on
     the raw float before `NdjsonTokenizer` bins it into the percentile table of the item. Only a
     comparison of token ids shows that it survived the binning."""
+    skip_without(*PATIENT_INPUTS, *XSITE_INPUTS)
     uuids = d9.read_uuid_list(d9.SPLITS_DIR / "test_patients.txt")[:N_PATIENTS]
     m2l = d9._load_seen_codes_mimic_to_loinc(d9.SEEN_CODES_PATH)
     tok = d9._build_fhir_tokenizer(True, True)
@@ -225,6 +235,7 @@ def test_unit_randomisation_is_NOT_governed_by_the_perturbation_switches(xsite_r
         "unit randomisation should still have moved the unit tokens"
 
 
+@needs(d9.SEEN_CODES_PATH, XSITE_INPUTS[0])
 def test_the_MLM_perturbs_exactly_the_observations_the_tfidf_path_does():
     """The mimic->LOINC map in 09 is unfiltered, while the one in 06 keeps only
     `observation_type == "lab"`. The MLM notion of "lab" also includes chartevents. If each builder

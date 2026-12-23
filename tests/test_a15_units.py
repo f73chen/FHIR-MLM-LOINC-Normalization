@@ -13,6 +13,7 @@ import numpy as np
 import importlib.util
 spec = importlib.util.spec_from_file_location("a15", str(locations.REPO / "analysis/a15_field_identifiability.py"))
 a15 = importlib.util.module_from_spec(spec); spec.loader.exec_module(a15)
+from needs import needs  # noqa: E402
 
 fails = []
 
@@ -22,6 +23,7 @@ def chk(name, cond, extra=""):
     if not cond: fails.append(name)
 
 
+@needs(a15.LABEVENT_BINS_PATH, locations.THIRD_PARTY / "fhir_tokenizer.py")
 def test_a15_pure_logic():
     print("T1 sigfig")
     chk("3sf of 123.456 == 123", a15.sigfig(123.456, 3) == 123.0, a15.sigfig(123.456,3))

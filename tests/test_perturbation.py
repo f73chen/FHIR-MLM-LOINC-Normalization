@@ -19,7 +19,9 @@ import locations  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "pipeline"))
 import perturbation as P  # noqa: E402
+from needs import needs, skip_without  # noqa: E402
 
+skip_without(P.SPEC_PATH, P.RANDOMISE_PATH)
 SPEC = P.load_spec()
 CODE = lambda r: r["code"]["coding"][0]["code"]          # noqa: E731
 
@@ -402,6 +404,7 @@ def test_randomisation_is_not_disabled_by_the_perturbation_switches():
     assert P.randomise_units(r, "pt-y", RTAB, CODE) > 0      # but randomisation still fires
 
 
+@needs(locations.UPSTREAM / "Loinc.csv")
 def test_a_rare_code_still_gets_its_PROPERTY_based_scale_rule():
     """a30 skips any code with fewer than MIN_OBS = 200 observations, because below that the value
     distribution says little. But the a30 precedence puts PROPERTY first, and PROPERTY is published
@@ -433,6 +436,7 @@ def test_a_rare_code_still_gets_its_PROPERTY_based_scale_rule():
     assert not bad, f"PROPERTY-implied scale rule not applied to a code a30 never saw: {bad[:8]}"
 
 
+@needs(locations.UPSTREAM / "Loinc.csv")
 def test_every_fraction_of_a_whole_is_clamped_to_0_100_whatever_its_scale_class():
     """G2 applies to every fraction of a whole, whatever its scale class. A fraction cannot exceed
     100, however precisely it is reported. Deriving the flag from `scale_class == "bounded_frac"`

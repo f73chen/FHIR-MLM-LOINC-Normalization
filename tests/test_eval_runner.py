@@ -17,11 +17,13 @@ _SPEC = importlib.util.spec_from_file_location(
     "evalrunner", Path(__file__).resolve().parents[1] / "pipeline" / "15_eval_runner.py")
 ev = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(ev)
+from needs import needs  # noqa: E402
 
 
 # ------------------------------------------------------------------------------
 # class -> LOINC mapping
 # ------------------------------------------------------------------------------
+@needs(ev.CODES_TO_TOKENS_PATH, ev.SEEN_CODES_PATH)
 def test_build_class_to_loinc_array_real():
     """(1623,) class->LOINC from the real code files. About 828 classes are mapped, and unmapped ones
     get unique sentinels."""
@@ -103,6 +105,7 @@ def test_accuracy_from_dump_known_answer():
     assert m["loinc_top3"] == pytest.approx(1.0)
 
 
+@needs(ev.CODES_TO_TOKENS_PATH, ev.SEEN_CODES_PATH)
 def test_unmapped_sentinel_never_matches_another_class():
     """Guardrail: an unmapped truth must not spuriously match a different unmapped prediction."""
     arr = ev.build_class_to_loinc_array()

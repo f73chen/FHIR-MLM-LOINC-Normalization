@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
 import unit_standardisation as us                                    # noqa: E402
 from fhir_formatter import FHIRFormatter, LAB_CODE_SYSTEM            # noqa: E402
 from input_preprocessing_utils import load_unit_alias_map            # noqa: E402
+from needs import skip_without                                      # noqa: E402
 
 CHART_SYSTEM = "http://mimic.mit.edu/fhir/mimic/CodeSystem/mimic-chartevents-d-items"
 SCRIPTS = Path(__file__).resolve().parents[1] / "pipeline"
@@ -27,6 +28,7 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "pipeline"
 
 @pytest.fixture(scope="module")
 def umap():
+    skip_without(locations.UPSTREAM / "unit_synonym_map.json")
     return load_unit_alias_map(str(locations.UPSTREAM / "unit_synonym_map.json"))
 
 

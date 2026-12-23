@@ -26,8 +26,12 @@ _s = importlib.util.spec_from_file_location(
 a20 = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(a20)
 from input_preprocessing_utils import load_unit_alias_map  # noqa: E402
+from needs import needs, skip_without  # noqa: E402
 
+skip_without(locations.UPSTREAM / "unit_synonym_map.json")
 AMAP = load_unit_alias_map(str(locations.UPSTREAM / "unit_synonym_map.json"))
+UNIT_TABLE = locations.UPSTREAM / "lab2clean_parsed_units_df.rda"
+ATTESTED = (locations.UPSTREAM / "loinc_measurements_enriched.jsonl", ROOT / "data" / "labelspace" / "labelspace.csv")
 
 
 def _df(rows):
@@ -61,6 +65,7 @@ def test_concentration_separates_loinc_from_mimic_item():
 
 
 # ------------------- the label-space-artefact control -------------------
+@needs(locations.UPSTREAM / "Loinc.csv")
 def test_loinc_wide_usage_is_populated_and_discriminating():
     """The control must separate rare units from common ones. If every unit came back with a
     similar count, it could not support any per-unit verdict."""
@@ -72,6 +77,7 @@ def test_loinc_wide_usage_is_populated_and_discriminating():
     assert len(wide["mg/dL"]) > len(wide.get("pg", ())) * 2
 
 
+@needs(UNIT_TABLE)
 def test_kind_delegates_to_a19_and_is_stable():
     """a20 takes the kind rule from a19, so its partition matches the one the models see."""
     assert a20._kind("mg/dL") == a20._kind("mg/dL")
@@ -81,6 +87,7 @@ def test_kind_delegates_to_a19_and_is_stable():
     assert a20._kind("not-a-unit") is None
 
 
+@needs(UNIT_TABLE)
 def test_kind_table_is_built_once():
     a20._kind("mg/dL")
     first = a20._UTAB
@@ -89,6 +96,7 @@ def test_kind_table_is_built_once():
 
 
 # ------------------- external attestation -------------------
+@needs(UNIT_TABLE, *ATTESTED)
 def test_external_attestation_covers_the_label_space_and_has_verdicts():
     ext = a20.external_attestation(AMAP)
     assert len(ext) == 679, f"expected the 679 label space, got {len(ext)}"
@@ -142,6 +150,7 @@ def test_external_self_agreement():
     assert a20.external_self_agreement({}) == "no_system"
 
 
+@needs(UNIT_TABLE, *ATTESTED)
 def test_attestation_carries_a_disagreement_class_for_every_disagreement():
     ext = a20.external_attestation(AMAP)
     dis = ext[ext.verdict == "kind_differs"]

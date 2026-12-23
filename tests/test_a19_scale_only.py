@@ -20,8 +20,11 @@ sys.path.insert(0, str(ROOT / "analysis"))
 _s = importlib.util.spec_from_file_location("a19", ROOT / "analysis" / "a19_scale_only_standardisation.py")
 a19 = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(a19)
+from lib import units  # noqa: E402
 from lib.units import UnitTable  # noqa: E402
+from needs import skip_without  # noqa: E402
 
+skip_without(units.SYNONYM_MAP, units.LAB2CLEAN_RDA)
 U = UnitTable()
 
 

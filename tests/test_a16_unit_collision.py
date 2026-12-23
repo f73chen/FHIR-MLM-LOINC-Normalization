@@ -18,8 +18,11 @@ sys.path.insert(0, str(ROOT / "analysis"))
 _s = importlib.util.spec_from_file_location("a16", ROOT / "analysis" / "a16_unit_collision.py")
 a16 = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(a16)
+from lib import units  # noqa: E402
 from lib.units import UnitTable  # noqa: E402
+from needs import skip_without  # noqa: E402
 
+skip_without(units.SYNONYM_MAP, units.LAB2CLEAN_RDA)
 U = UnitTable()
 
 
@@ -62,6 +65,7 @@ def test_site_of_stable_and_spread():
 @pytest.fixture(scope="module")
 def world():
     """Two codes with real convertible units, plus one code with no alternative."""
+    skip_without(units.MEASUREMENTS, units.UCUM_CSV, units.HAUSER, units.HARMONISATION, units.FHIR / "Loinc.csv")
     # 718-7 Hgb Bld-mCnc; 6690-2 WBC # Bld Auto; 2160-0 Creat SerPl-mCnc
     codes = [("718-7", "g/dL"), ("6690-2", "10*3/uL"), ("2160-0", "mg/dL")]
     alts_att, alts_prop, std_fam, _ = a16.build_alternatives(codes, verbose=False)

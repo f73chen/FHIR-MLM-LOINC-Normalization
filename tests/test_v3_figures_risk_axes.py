@@ -17,6 +17,10 @@ HERE = Path(__file__).resolve().parents[1] / "analysis"
 sys.path.insert(0, str(HERE))
 _S = importlib.util.spec_from_file_location("v3_figures_risk_t", HERE / "v3_figures.py")
 F = importlib.util.module_from_spec(_S); _S.loader.exec_module(F)
+from needs import needs  # noqa: E402
+
+#: the Computer Modern fonts that apply_paper has not converted yet
+FONTS = [F.FS.CM_OTF / f"{face}.otf" for face in F.FS.CM_FACES if not (F.FS.CM_TTF / f"{face}.ttf").exists()]
 
 COV = [0.25, 0.5, 0.75, 1.0]
 
@@ -34,6 +38,7 @@ def curves():
     return pd.DataFrame(rows)
 
 
+@needs(*FONTS)
 def test_f06_draws_zero_error_on_its_own_tick():
     F.FS.apply_paper(9)
     fig, present = F.f06({"risk_coverage_curves.csv": curves()})
@@ -68,6 +73,7 @@ def percode(tmp_path):
     pd.DataFrame(rows).to_parquet(tmp_path / "percode__para_D.parquet")
 
 
+@needs(*FONTS)
 def test_f26_seed_lines_follow_their_model(tmp_path, monkeypatch):
     percode(tmp_path)                                  # no RELMA file: one panel
     monkeypatch.setattr(F.T, "stamp_of", lambda a, f: {"path": tmp_path / "catalogue_joint.csv"})

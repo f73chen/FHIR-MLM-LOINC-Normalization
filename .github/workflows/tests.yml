@@ -1,0 +1,47 @@
+# Runs the fast tests on GitHub. The repository has no data, so the tests that need data are skipped
+# (tests/needs.py), and the last step checks that most of the others really ran.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: environment/requirements-data-analysis.txt
+
+      - name: Install the data-analysis environment, with the CPU build of torch
+        run: |
+          pip install --no-deps --index-url https://download.pytorch.org/whl/cpu "$(grep '^torch==' environment/requirements-data-analysis.txt)"
+          pip install -r environment/requirements-data-analysis.txt
+
+      - name: Install the files in resources/
+        run: python prep/0_install_resources.py
+
+      - name: Run the fast tests
+        run: pytest tests -m "not slow" -rs --junitxml=report.xml
+
+      - name: Check that at least 560 tests passed
+        run: |
+          python - << 'EOF_PY'
+          import xml.etree.ElementTree as ET
+          suite = ET.parse("report.xml").getroot().find("testsuite")
+          count = {k: int(suite.get(k)) for k in ("tests", "failures", "errors", "skipped")}
+          passed = count["tests"] - count["failures"] - count["errors"] - count["skipped"]
+          print(f"{passed} tests passed, {count['skipped']} skipped")
+          raise SystemExit(0 if passed >= 560 else "too few tests ran: check the inputs in tests/needs.py")
+          EOF_PY

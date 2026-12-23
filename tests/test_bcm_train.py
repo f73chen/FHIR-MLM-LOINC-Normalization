@@ -10,8 +10,10 @@ _SPEC = importlib.util.spec_from_file_location(
     "bcm", Path(__file__).resolve().parents[1] / "pipeline" / "13_bcm_train.py")
 bcm = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(bcm)
+from needs import needs  # noqa: E402
 
 
+@needs(bcm.CODES_TO_TOKENS_PATH, bcm.SEEN_CODES_PATH)
 def test_build_class_to_loinc_array_real():
     """(1623,) class->LOINC array from the real code files. About 828 classes map to LOINC, and the
     rest get unique '?{i}' sentinels."""

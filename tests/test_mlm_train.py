@@ -7,6 +7,9 @@ import numpy as np
 import torch
 import torch.nn as nn
 
+from needs import locations, needs, skip_without
+
+skip_without(locations.THIRD_PARTY / "medair_models")
 _SPEC = importlib.util.spec_from_file_location(
     "mlm", Path(__file__).resolve().parents[1] / "pipeline" / "12_mlm_train.py")
 mlm = importlib.util.module_from_spec(_SPEC)
@@ -16,6 +19,7 @@ LO = mlm.LAB_TOKEN_MIN
 HI = mlm.LAB_TOKEN_MAX
 
 
+@needs(mlm.CODES_TO_TOKENS_PATH, mlm.SEEN_CODES_PATH)
 def test_build_loinc_mappings_real():
     """Token->LOINC mapping from the real code files (aggregate counts only)."""
     tokens, t2l = mlm.build_loinc_mappings(mlm.CODES_TO_TOKENS_PATH, mlm.SEEN_CODES_PATH,

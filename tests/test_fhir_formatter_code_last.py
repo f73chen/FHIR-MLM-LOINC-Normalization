@@ -12,6 +12,8 @@ import importlib.util
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 import locations  # noqa: E402
 
@@ -21,11 +23,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
 import unit_standardisation as us                                    # noqa: E402
 from fhir_formatter import FHIRFormatter, LAB_CODE_SYSTEM            # noqa: E402
 from input_preprocessing_utils import load_unit_alias_map            # noqa: E402
+from needs import needs                                             # noqa: E402
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "pipeline"
 CHART_SYSTEM = "http://mimic.mit.edu/fhir/mimic/CodeSystem/mimic-chartevents-d-items"
 BINS = {"50983": [130.0, 135.0, 140.0, 145.0], "50902": [95.0, 100.0, 105.0]}
 MASK = "[MASK]"
+UNIT_MAP = locations.UPSTREAM / "unit_synonym_map.json"
+#: what FHIRFormatter.from_data_dirs reads
+FORMATTER_FILES = [locations.MIMIC_FHIR / f"Mimic{n}.ndjson" for n in ("Medication", "MedicationMix", "Location")]
+FORMATTER_FILES += [locations.TOKENIZER / f"{n}_bins.pkl"
+                    for n in ("labevent", "medication_dose", "medication_dispense_max_dose")]
 
 
 def q(v, unit="mEq/L"):
@@ -135,6 +143,7 @@ def test_a_code_only_observation_is_the_same_either_way():
     assert a == b == (f"Resource: Observation\nCode: {MASK}", ["50983"])
 
 
+@needs(UNIT_MAP)
 def test_composes_with_the_v3_representation():
     umap = load_unit_alias_map(str(locations.UPSTREAM / "unit_synonym_map.json"))
     qf = lambda v, u: us.standardise_quantity(v, u, umap)
@@ -146,6 +155,7 @@ def test_composes_with_the_v3_representation():
     assert any("e+02" in ln for ln in on_text.split("\n"))     # the v3 rendering is really on
 
 
+@needs(*FORMATTER_FILES)
 def test_from_data_dirs_passes_the_flag():
     assert FHIRFormatter.from_data_dirs(mask_token=MASK).code_last is False
     assert FHIRFormatter.from_data_dirs(mask_token=MASK, code_last=True).code_last is True
@@ -157,6 +167,14 @@ def _load(name):
     return m
 
 
+def _downloaded(model):
+    """Whether the model's tokenizer is already in the Hugging Face cache. Llama is gated, so it cannot be fetched
+    without a token."""
+    from huggingface_hub import try_to_load_from_cache
+    return isinstance(try_to_load_from_cache(model, "tokenizer_config.json"), str)
+
+
+@needs(UNIT_MAP, *FORMATTER_FILES)
 def test_the_llama_builder_turns_it_on_and_bcm_does_not():
     old_argv, sys.argv = sys.argv, sys.argv[:1]
     try:
@@ -164,5 +182,8 @@ def test_the_llama_builder_turns_it_on_and_bcm_does_not():
     finally:
         sys.argv = old_argv
     assert m11.CODE_LAST is True
+    for model in (m11.LLAMA_MODEL, m10.MODERNBERT_MODEL):
+        if not _downloaded(model):
+            pytest.skip(f"needs the tokenizer of {model} in the Hugging Face cache")
     assert m11._build_llama_tokenizer_formatter(True, True, "v3")[1].code_last is True
     assert m10._build_bcm_tokenizer_formatter(True, True, "v3")[1].code_last is False

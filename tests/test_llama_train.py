@@ -12,9 +12,11 @@ _SPEC = importlib.util.spec_from_file_location(
     "llama_train", Path(__file__).resolve().parents[1] / "pipeline" / "14_llama_train.py")
 lt = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(lt)
+from needs import needs  # noqa: E402
 
 
 # -- shared metric code (identical to BCM; same asserts) ----------------------
+@needs(lt.CODES_TO_TOKENS_PATH, lt.SEEN_CODES_PATH)
 def test_build_class_to_loinc_array_real():
     """(1623,) class->LOINC array from the real code files. About 828 classes map to LOINC, and the
     rest get unique '?{i}' sentinels."""
