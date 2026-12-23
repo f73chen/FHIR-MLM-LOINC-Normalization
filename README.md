@@ -34,7 +34,11 @@ expanded to all LOINC codes.
 
 ## Results
 
-![Accuracy per code, number of parameters, and lab results scored per second for the four trained models. FHIR-MLM: 94.0%, 200M, 1,895. TF-IDF: 89.2%, 12M, 23,667. Llama 3.1 8B: 88.6%, 8B, 27. ModernBERT: 74.8%, 400M, 550.](docs/results.png)
+![Bar chart of the four trained models. FHIR-MLM: accuracy per code 94.0% (95% confidence interval 91.0 to 96.5), 200M parameters, 1,895 lab results per second. TF-IDF: 89.2% (86.7 to 91.5), 12M, 23,667. Llama 3.1 8B: 88.6% (86.0 to 91.1), 8B, 27. BioClinical ModernBERT: 74.8% (71.0 to 78.5), 400M, 550.](docs/results.png)
+
+*The per-code accuracy, size, and inference speed for each model. The error bars are 95% confidence intervals.
+Results are means over five seeds except Llama with one seed, with paraphrased test names and perturbed numbers.
+Inference was timed on one GPU for the deep models and on one CPU thread for TF-IDF.*
 
 Per-observation means one prediction per lab observation, similar to micro accuracy. Per-code means one decision per
 local code, no matter how many observation instances belong to that code.
