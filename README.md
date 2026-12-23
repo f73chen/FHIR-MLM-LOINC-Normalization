@@ -5,45 +5,51 @@
 This is the code for the MASc thesis *Mapping Local Laboratory Codes to LOINC Using FHIR Patient Records* by
 Fenglin (Grace) Chen (University of Waterloo, 2026). To run it, see [REPRODUCING.md](REPRODUCING.md).
 
+![The task and the main results of the thesis on one page](docs/thesis_summary.png)
+
 ## The problem
 
-Labs often record test results using local codes. The results can be exchanged between hospitals, used to develop
-machine learning models, and pooled for research when coded using an interoperability standard like LOINC® (Logical
-Observation Identifiers Names and Codes). Before the LOINC standard was released in 1995, there was no universal
-vocabulary for lab tests, and each lab created its own local codes. For example, one lab labels serum sodium as
-"C1231" while another lab calls it "SNA" ([McDonald et al., 2003](https://doi.org/10.1373/49.4.624)). Mapping local
-codes to LOINC is mostly slow and expensive manual work.
+Labs often record test results using local codes. For example, one lab labels serum sodium as "C1231" while another
+lab calls it "SNA" ([McDonald et al., 2003](https://doi.org/10.1373/49.4.624)). The results can be exchanged between
+hospitals, used to develop machine learning models, and pooled for research when coded using an interoperability
+standard like LOINC®. Mapping local codes to LOINC is mostly slow and expensive manual work.
 
 ## The approach
 
 The machine learning task is: given a patient's medical record, hide every lab test's local code, and predict the
-hidden code as the best-fitting LOINC code. I compared a Fast Healthcare Interoperability Resources (FHIR)-pretrained
-encoder (FHIR-MLM), BioClinical ModernBERT, Llama-3.1-8B-Instruct, and a single-observation TF-IDF (Term
-Frequency–Inverse Document Frequency) baseline, on the MIMIC-IV dataset in FHIR format. The main contribution is
-measuring the effect of using patient history for LOINC mapping. Existing automated LOINC mapping methods mostly use
-the test name or aggregate statistics alone. Although LLMs like ChatGPT are powerful, in
-[one study](https://doi.org/10.2196/92499) they only achieved up to 24% accuracy when mapping MIMIC-IV test names
-with a few examples in the prompt.
+hidden code as the best-fitting LOINC code.
 
-One of the main challenges is test names, numbers, and units changing between sites, so I varied them in both
-training and test, and standardized units. To simulate other sites, I replaced descriptions with paraphrases, real
-institutional names, or nothing, and shifted numbers by published inter-lab variations.
+I compared a FHIR-pretrained encoder (FHIR-MLM), BioClinical ModernBERT, Llama-3.1-8B, and a TF-IDF baseline on the
+MIMIC-IV dataset, which contains de-identified patient admissions. The main contribution is measuring the effect of
+using patient history for LOINC mapping.
+
+One of the main challenges is test names, numbers, and units changing between sites. To simulate other sites, I
+replaced test names with paraphrases, real institutional names, or nothing, and shifted numbers by published inter-lab
+variations.
+
+Although LLMs like ChatGPT are powerful, in [one study](https://doi.org/10.2196/92499) they only achieved up to 24%
+accuracy when mapping MIMIC-IV test names with a few examples in the prompt. When given a curated list of candidate
+target codes, LLM agents in that study scored 81–90%. But one of the best dropped to 39% when the candidate list
+expanded to all LOINC codes.
 
 ## Results
+
+![Accuracy per code, number of parameters, and lab results scored per second for the four trained models. FHIR-MLM: 94.0%, 200M, 1,895. TF-IDF: 89.2%, 12M, 23,667. Llama 3.1 8B: 88.6%, 8B, 27. ModernBERT: 74.8%, 400M, 550.](docs/results.png)
 
 Per-observation means one prediction per lab observation, similar to micro accuracy. Per-code means one decision per
 local code, no matter how many observation instances belong to that code.
 
-- With the model, tokenizer, and observations held constant, the surrounding record adds 12.8 percentage points of
-  per-code accuracy for FHIR-MLM. Per-code, part of the gap may be due to early stopping during training.
-- Models trained on only one site's numbers use the reference range as a shortcut. For the four trained models,
-  training on perturbed numbers recovers 94–99% of the per-observation accuracy lost on unfamiliar numbers.
+- FHIR-MLM (200M parameters) scores 94% on codes and is 70x faster than Llama (8B parameters, 88.6%).
 - FHIR-MLM can auto-map 98.5% of local codes with real institutional names at a 5% error budget, with the rest going
   to human review.
+- Models trained on only one site's numbers use the reference range as a shortcut. For the four trained models,
+  training on perturbed numbers recovers 94–99% of the per-observation accuracy lost on unfamiliar numbers.
+- The five smaller open-weight models I tested were right less than 2% of the time when given examples in the prompt
+  but no candidate codes.
+- With the model, tokenizer, and observations held constant, the surrounding record adds 12.8 percentage points of
+  per-code accuracy for FHIR-MLM. Per-code, part of the gap may be due to early stopping during training.
 
 The main limitation is training and testing on a single site's data.
-
-![Summary of the thesis: the task, the simulated sites, and the three main results listed above](docs/thesis_summary.png)
 
 ## Running the code
 
