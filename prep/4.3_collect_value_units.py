@@ -10,7 +10,7 @@ unit_manual_aliases.json. CIEL units come from the Open Concept Lab API. Writes
 UPSTREAM_DIR/loinc_measurements_enriched.jsonl (one record per LOINC code) and
 UPSTREAM_DIR/unit_synonym_map.json. The patient scan and the CIEL download are checkpointed in
 UPSTREAM_DIR/checkpoints/. The unit map in resources/ is the output of this script. The
-jsonl is not shipped, and step 5 of the README needs it (analysis/a20, analysis/lib/units.py).
+jsonl is not shipped, and step 5 of REPRODUCING.md needs it (analysis/a20, analysis/lib/units.py).
 
   python prep/4.3_collect_value_units.py
 """
